@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brush</title>
+<meta name="claude:search" content="A minimal toothbrushing app. The home screen shows a brushing score ring, streak, today’s morning and evening brushes and a seven-day chart. The timer screen shows upper and lower teeth as two facing arches, with the two teeth to brush now glowing blue. Soft pastel look.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#eef1f6; --card:#f8f9fc; --ink:#464f63; --soft:#8c95a9; --gum:#f4e3e6; --tooth:#fffefd; --tooth-line:#d9d4da;
+  --blue:#a9d4f7; --blue-line:#5da9e9; --btn:#e1e8f2; --track:#dde3ec; --on-blue:#26405b;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1d2129; --card:#262b35; --ink:#e0e5ef; --soft:#929cb0; --gum:#3b3138; --tooth:#e9e7ea; --tooth-line:#5b5f6b;
+    --blue:#5aa7ea; --blue-line:#9ccdf6; --btn:#303744; --track:#303744; --on-blue:#0f2236;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1d2129; --card:#262b35; --ink:#e0e5ef; --soft:#929cb0; --gum:#3b3138; --tooth:#e9e7ea; --tooth-line:#5b5f6b;
+  --blue:#5aa7ea; --blue-line:#9ccdf6; --btn:#303744; --track:#303744; --on-blue:#0f2236;
+}
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif;padding:18px 18px 28px;display:flex;justify-content:center}
+.view{display:none;width:100%;max-width:520px}
+.view.on{display:block}
+#brush{max-width:880px;min-height:calc(100vh - 60px);flex-direction:column;justify-content:center}
+#brush.on{display:flex}
+h1{font-size:26px;font-weight:600;margin:6px 0 2px;letter-spacing:-.01em}
+.sub{color:var(--soft);font-size:15px;margin:0}
+.card{background:var(--card);border-radius:26px;padding:20px}
+.hero{display:flex;align-items:center;gap:20px;margin-top:22px}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring svg{width:100%;height:100%}
+.rt,.rf{fill:none;stroke-width:12;stroke-linecap:round}
+.rt{stroke:var(--track)}.rf{stroke:var(--blue-line);transition:stroke-dasharray .6s}
+.rc{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.rc b{font-size:38px;font-weight:300}
+.hero h2{margin:0 0 4px;font-size:18px;font-weight:600}
+.hero p{margin:0;color:var(--soft);font-size:14px;line-height:1.4}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.stat .n{font-size:28px;font-weight:300}
+.stat .l{color:var(--soft);font-size:13px}
+.dots{display:flex;gap:8px;margin-top:6px}
+.dots span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+.dots i{width:14px;height:14px;border-radius:50%;background:var(--track)}
+.dots .d i{background:var(--blue-line)}
+.week{display:flex;align-items:flex-end;justify-content:space-between;height:110px;margin-top:14px;gap:8px}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:12px;color:var(--soft)}
+.week i{display:block;width:100%;max-width:26px;border-radius:9px;background:var(--track);min-height:6px}
+.week .has i{background:var(--blue)}
+.card h3{margin:0;font-size:15px;font-weight:600}
+.recent{margin:10px 0 0;padding:0;list-style:none}
+.recent li{display:flex;justify-content:space-between;padding:9px 0;font-size:14px;border-top:1px solid var(--track)}
+.recent li span:last-child{color:var(--soft)}
+.empty{color:var(--soft);font-size:14px;margin:8px 0 0}
+button{font:inherit;border:0;border-radius:999px;padding:13px 22px;background:var(--btn);color:var(--ink);cursor:pointer}
+button.primary{background:var(--blue);color:var(--on-blue);font-weight:600}
+button:focus-visible{outline:3px solid var(--blue-line);outline-offset:2px}
+.cta{width:100%;margin-top:18px;padding:16px;font-size:17px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.top button{padding:9px 16px;font-size:14px}
+.stage{position:relative}
+.stage svg{display:block;width:100%;height:auto}
+.gum{fill:var(--gum)}
+.tooth path{fill:var(--tooth);stroke:var(--tooth-line);stroke-width:2.5;stroke-linejoin:round;transition:fill .45s,stroke .45s}
+.tooth.on path{fill:var(--blue);stroke:var(--blue-line);transform-box:fill-box;transform-origin:center;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.tooth.on path{animation:none}}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.jaw{font-size:clamp(12px,2vw,15px);color:var(--soft)}
+.time{font-size:clamp(38px,9vw,76px);font-weight:300;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.where{font-size:clamp(13px,2.2vw,17px)}
+.bar{height:4px;border-radius:2px;background:var(--track);margin:14px auto 0;max-width:420px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue-line);transition:width .2s linear}
+.controls{display:flex;gap:10px;justify-content:center;margin-top:18px}
+.controls .primary{min-width:120px}
+#result{text-align:center}
+#result .ring{margin:30px auto 16px;width:170px;height:170px}
+#result .rc b{font-size:50px}
+#result p{color:var(--soft);margin:6px 0 0}
+input{font:inherit;flex:1;min-width:0;border:0;border-radius:999px;padding:12px 16px;background:var(--btn);color:var(--ink)}
+</style>
+</head>
+<body>
+
+<section class="view on" id="home">
+  <h1 id="hi">Good evening</h1>
+  <p class="sub" id="date"></p>
+  <div class="card hero">
+    <div class="ring" id="homeRing"></div>
+    <div><h2>Brushing score</h2><p id="heroTxt"></p></div>
+  </div>
+  <div class="row">
+    <div class="card stat"><div class="n" id="streak">0</div><div class="l">day streak</div></div>
+    <div class="card stat"><div class="l">Today</div><div class="dots" id="today"></div></div>
+  </div>
+  <div class="card" style="margin-top:12px"><h3>Last 7 days</h3><div class="week" id="week"></div></div>
+  <div class="card" style="margin-top:12px"><h3>Recent</h3><ul class="recent" id="recent"></ul></div>
+  <details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600;font-size:15px">Use on another device</summary>
+    <p class="sub" style="margin:10px 0 6px;font-size:13px">Paste this sync code on another device to see the same brushing history.</p>
+    <code id="code" style="word-break:break-all;font-size:13px"></code>
+    <div class="controls" style="margin-top:12px"><input id="codeIn" placeholder="Paste a code" aria-label="Sync code"><button id="link">Link</button></div>
+  </details>
+  <p class="sub" id="sync" style="text-align:center;margin-top:14px;font-size:13px"></p>
+  <button class="primary cta" id="start">Start brushing</button>
+</section>
+
+<section class="view" id="brush">
+  <div class="top"><button id="end">End</button><span class="sub" id="count"></span></div>
+  <div class="stage">
+    <svg id="arch" viewBox="0 0 800 520" role="img" aria-label="Upper and lower teeth in two facing arches, the two teeth to brush now glow blue"></svg>
+    <div class="center">
+      <div class="jaw" id="jaw">Upper teeth</div>
+      <div class="time" id="time">2:00</div>
+      <div class="where" id="where">Back left</div>
+    </div>
+  </div>
+  <div class="bar"><i id="fill"></i></div>
+  <div class="controls">
+    <button class="primary" id="go">Start</button>
+    <button id="skip">Skip</button>
+    <button id="reset">Restart</button>
+  </div>
+</section>
+
+<section class="view" id="result">
+  <h1>Finished</h1>
+  <p class="sub" id="resTxt"></p>
+  <div class="ring" id="resRing"></div>
+  <p id="resNote"></p>
+  <button class="primary cta" id="done">Done</button>
+</section>
+
+<script>
+(function(){
+  var NS="http://www.w3.org/2000/svg",STEP=7500,STEPS=16,TOTAL=STEP*STEPS,KEY="brush:sessions";
+  var WHERE=["Back left","Left side","Left front","Front left","Front right","Right front","Right side","Back right"];
+  var TOOTH="M-20 -10C-22 -26 -12 -30 0 -26C12 -30 22 -26 20 -10C19 4 14 8 12 24C11 30 6 30 5 22C4 14 -4 14 -5 22C-6 30 -11 30 -12 24C-14 8 -19 4 -20 -10Z";
+  var $=function(i){return document.getElementById(i)};
+  function show(id){["home","brush","result"].forEach(function(v){$(v).classList.toggle("on",v===id)});window.scrollTo(0,0);}
+
+  /* storage */
+  function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return []}}
+  function save(a){try{localStorage.setItem(KEY,JSON.stringify(a.slice(-200)))}catch(e){}}
+  var UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function uid(){var id;try{id=localStorage.getItem("brush:id")}catch(e){}
+    if(!id||!UUID.test(id)){id=crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});try{localStorage.setItem("brush:id",id)}catch(e){}}
+    return id}
+  var sessions=load();
+  function setSync(t){var e=$("sync");if(e)e.textContent=t}
+  function merge(remote){var seen={};sessions.concat(remote).forEach(function(s){seen[s.t]=s});
+    sessions=Object.keys(seen).map(function(k){return seen[k]}).sort(function(a,b){return a.t-b.t});save(sessions)}
+  function push(s){return fetch("/api/sessions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:uid(),session:s})})
+    .then(function(r){if(!r.ok)throw 0;setSync("Synced")}).catch(function(){setSync("Saved on this device only")})}
+  function pull(){
+    return fetch("/api/sessions?id="+uid()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+      var remote=d.sessions||[],have={};remote.forEach(function(s){have[s.t]=1});
+      merge(remote);
+      return Promise.all(sessions.filter(function(s){return !have[s.t]}).map(push)).then(function(){setSync("Synced");home()});
+    }).catch(function(){setSync("Saved on this device only")});
+  }
+  function dk(d){return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate()}
+  function ring(p,label){var C=2*Math.PI*70;
+    return '<svg viewBox="0 0 180 180"><circle class="rt" cx="90" cy="90" r="70"/><circle class="rf" cx="90" cy="90" r="70" transform="rotate(-90 90 90)" stroke-dasharray="'+(p/100*C).toFixed(1)+' '+C.toFixed(1)+'"/></svg><div class="rc"><b>'+label+'</b></div>';}
+
+  /* home */
+  function home(){
+    var now=new Date(),h=now.getHours();
+    $("code").textContent=uid();
+    $("hi").textContent=h<12?"Good morning":h<18?"Good afternoon":"Good evening";
+    $("date").textContent=now.toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
+    var week=[],i,d,recent7=[];
+    for(i=6;i>=0;i--){d=new Date();d.setDate(d.getDate()-i);
+      var day=sessions.filter(function(s){return dk(new Date(s.t))===dk(d)});
+      var best=day.length?Math.max.apply(null,day.map(function(s){return s.score})):null;
+      week.push({l:d.toLocaleDateString(undefined,{weekday:"narrow"}),v:best});
+      recent7=recent7.concat(day);
+    }
+    var avg=recent7.length?Math.round(recent7.reduce(function(a,s){return a+s.score},0)/recent7.length):null;
+    $("homeRing").innerHTML=ring(avg||0,avg===null?"–":avg);
+    $("heroTxt").textContent=avg===null?"Brush once and your score shows up here.":(avg>=90?"Thorough. You’re covering every tooth.":avg>=70?"Good. Try not to skip any teeth.":"Try to finish each step without skipping.");
+    $("week").innerHTML=week.map(function(w){return '<div class="'+(w.v!==null?"has":"")+'"><i style="height:'+(w.v!==null?Math.max(8,w.v*0.8):6)+'px"></i>'+w.l+'</div>'}).join("");
+    var streak=0;d=new Date();
+    if(!sessions.some(function(s){return dk(new Date(s.t))===dk(d)}))d.setDate(d.getDate()-1);
+    while(sessions.some(function(s){return dk(new Date(s.t))===dk(d)})){streak++;d.setDate(d.getDate()-1);}
+    $("streak").textContent=streak;
+    var td=sessions.filter(function(s){return dk(new Date(s.t))===dk(now)});
+    var am=td.some(function(s){return new Date(s.t).getHours()<14}),pm=td.some(function(s){return new Date(s.t).getHours()>=14});
+    $("today").innerHTML='<span class="'+(am?"d":"")+'"><i></i>Morning</span><span class="'+(pm?"d":"")+'"><i></i>Evening</span>';
+    var r=sessions.slice(-3).reverse();
+    $("recent").innerHTML=r.length?r.map(function(s){var t=new Date(s.t);
+      return '<li><span>'+t.toLocaleDateString(undefined,{weekday:"short"})+' '+t.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})+'</span><span>'+s.score+' · '+Math.floor(s.secs/60)+':'+("0"+Math.round(s.secs%60)).slice(-2)+'</span></li>'}).join(""):'<li class="empty" style="border:0;padding:0">No brushes yet.</li>';
+  }
+
+  /* arches */
+  var teeth={u:[],l:[]};
+  function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);(p||$("arch")).appendChild(e);return e}
+  function arch(upper){
+    var cx=400,rx=330,ry=215,cy=upper?254:266,s=upper?1:-1,N=500,pts=[],cum=[0],i,t,x,y;
+    el("path",{"class":"gum",d:"M"+(cx-rx)+" "+cy+" A"+rx+" "+ry+" 0 0 "+(upper?1:0)+" "+(cx+rx)+" "+cy+"Z"});
+    for(i=0;i<=N;i++){t=Math.PI-Math.PI*i/N;x=cx+rx*Math.cos(t);y=cy-s*ry*Math.sin(t);pts.push([x,y,t]);if(i)cum.push(cum[i-1]+Math.hypot(x-pts[i-1][0],y-pts[i-1][1]))}
+    var L=cum[N],arr=teeth[upper?"u":"l"];
+    for(var k=0;k<16;k++){
+      var target=L*(0.055+0.89*(k+0.5)/16),j=0;while(j<N&&cum[j]<target)j++;
+      var tt=pts[j][2],nx=Math.cos(tt)/rx,ny=-s*Math.sin(tt)/ry,ang=Math.atan2(-nx,ny)*180/Math.PI,sc=0.8+0.2*Math.abs(k-7.5)/7.5;
+      var g=el("g",{"class":"tooth",transform:"translate("+pts[j][0].toFixed(1)+" "+pts[j][1].toFixed(1)+") rotate("+ang.toFixed(1)+") scale("+sc.toFixed(2)+")"});
+      el("path",{d:TOOTH},g);arr.push(g);
+    }
+  }
+  arch(true);arch(false);
+
+  /* timer */
+  var elapsed=0,running=false,last=0,lastStep=0,skipped=[],audio=null;
+  function fmt(ms){var s=Math.ceil(ms/1000);return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+  function chime(){try{if(!audio)return;var o=audio.createOscillator(),g=audio.createGain(),n=audio.currentTime;o.type="sine";o.frequency.value=660;
+    g.gain.setValueAtTime(0.0001,n);g.gain.exponentialRampToValueAtTime(0.12,n+0.03);g.gain.exponentialRampToValueAtTime(0.0001,n+0.5);
+    o.connect(g);g.connect(audio.destination);o.start(n);o.stop(n+0.55)}catch(e){}}
+  function draw(){
+    var done=elapsed>=TOTAL,step=Math.min(STEPS-1,Math.floor(elapsed/STEP)),upper=step<8,pair=step%8;
+    for(var i=0;i<16;i++){
+      teeth.u[i].classList.toggle("on",!done&&upper&&(i===pair*2||i===pair*2+1));
+      teeth.l[i].classList.toggle("on",!done&&!upper&&(i===pair*2||i===pair*2+1));
+    }
+    $("time").textContent=fmt(TOTAL-elapsed);
+    $("jaw").textContent=upper?"Upper teeth":"Lower teeth";
+    $("where").textContent=WHERE[pair];
+    $("count").textContent="Step "+(step+1)+" of "+STEPS;
+    $("fill").style.width=(Math.min(1,elapsed/TOTAL)*100)+"%";
+    $("go").textContent=running?"Pause":(elapsed>0?"Resume":"Start");
+    return step;
+  }
+  function finish(){
+    running=false;chime();
+    var brushed=0;for(var i=0;i<STEPS;i++)if(!skipped[i])brushed++;
+    var score=Math.round(brushed/STEPS*100);
+    var rec={t:Date.now(),score:score,secs:brushed*STEP/1000};sessions.push(rec);save(sessions);push(rec);
+    $("resRing").innerHTML=ring(score,score);
+    $("resTxt").textContent="Two minutes, every tooth.";
+    $("resNote").textContent=score===100?"You brushed every step. Nice work.":(STEPS-brushed)+" step"+(STEPS-brushed>1?"s":"")+" skipped. The score reflects the time you actually spent.";
+    show("result");
+  }
+  function tick(now){
+    if(!running)return;
+    elapsed=Math.min(TOTAL,elapsed+(now-last));last=now;
+    if(elapsed>=TOTAL){draw();finish();return}
+    var step=draw();if(step!==lastStep){chime();lastStep=step}
+    requestAnimationFrame(tick);
+  }
+  function reset(){running=false;elapsed=0;lastStep=0;skipped=[];draw()}
+
+  $("start").onclick=function(){reset();show("brush")};
+  $("go").onclick=function(){
+    if(!audio){try{audio=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+    running=!running;if(running){last=performance.now();requestAnimationFrame(tick)}draw();
+  };
+  $("skip").onclick=function(){
+    var step=Math.min(STEPS-1,Math.floor(elapsed/STEP));skipped[step]=true;
+    elapsed=(step+1)*STEP;
+    if(elapsed>=TOTAL){elapsed=TOTAL;draw();finish();return}
+    lastStep=step+1;draw();
+  };
+  $("reset").onclick=reset;
+  $("end").onclick=function(){running=false;home();show("home")};
+  $("done").onclick=function(){home();show("home")};
+  $("link").onclick=function(){var v=$("codeIn").value.trim();
+    if(!UUID.test(v)){setSync("That code isn’t valid");return}
+    try{localStorage.setItem("brush:id",v)}catch(e){}
+    $("codeIn").value="";setSync("Linking…");home();pull()};
+  home();draw();pull();
+})();
+</script>
+</body>
+</html>
